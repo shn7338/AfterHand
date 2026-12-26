@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>牌后笔记 · 听牌复盘练习</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#f7f4eb;color:#173a35;font:15px/1.65 "Microsoft YaHei",sans-serif}
+main{width:min(840px,93%);margin:auto;padding:18px 0 40px}
+header,section,.buttons,.spread{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+header{padding:5px 0 19px;letter-spacing:.03em;font-weight:bold}
+header span{display:grid;place-items:center;font:bold 20px serif;width:33px;height:38px;border-radius:6px;background:#164b42;color:#f8dd9a;box-shadow:0 3px #b0bfad}
+small,p{color:#516760}small{font-size:13px}header small{margin-left:auto}
+article,details{background:#fffef9;border:1px solid #dcded1;border-radius:16px;padding:20px 24px;margin-bottom:14px}
+h1,h2,p{margin:0 0 8px}h1{font-size:clamp(23px,4.2vw,30px);font-family:serif}h2{font-size:18px}label{display:block;font-size:13px;color:#4e645d}
+button,input{padding:10px;border:1px solid #bcc8bc;font:inherit;line-height:1.3;border-radius:8px;color:#173a35;background:#fff;max-width:100%}
+button,summary{cursor:pointer;font-weight:bold}button:hover{border-color:#186455;background:#e9f2ea}
+input{width:100%;margin-top:4px;font-family:monospace}
+.fields{display:grid;grid-template-columns:1.3fr 1fr auto;gap:10px;align-items:end;margin:15px 0 12px}
+.deck{background:#174f45;color:white;border-radius:12px;padding:20px 14px;margin:12px 0 15px}
+#tiles,#shown{display:flex;gap:3px;justify-content:center;flex-wrap:wrap}
+#tiles{margin-bottom:14px}.tile,#keys button{font:bold clamp(15px,3vw,22px)/1.2 Georgia,serif;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;padding:3px 1px;border-radius:5px;box-shadow:0 3px #c9c6ad;background:#fffdf1;width:clamp(19px,5vw,39px);min-height:42px;color:#943323}
+.tile i,#keys i{font:12px serif}.p{color:#225695!important}.s{color:#126044!important}.z{color:#273933!important}
+#shown{align-items:center;font-size:13px}.deck small{color:#e0ebd3}
+#keys{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;margin:12px 0 18px}
+#keys button{width:auto;min-height:38px;font-size:17px;padding:1px;box-shadow:0 2px #ddd9c9}
+#keys button[aria-pressed=true]{background:#ffe19c;outline:2px solid #b17010;border-color:#fff}
+.primary,.primary:hover{background:#145346;color:white;border-color:#145346;padding-inline:18px}
+#out{border-left:4px solid #cb933e;padding:12px 14px;background:#faf3e0;margin-top:14px;border-radius:5px;overflow-wrap:anywhere}
+#out p{margin:4px 0;color:#3c504a}
+.spread{justify-content:space-between}.buttons{margin-top:12px}#err{color:#a52e22}#history{font-size:14px}details p{margin:9px 0}
+a{color:#146257}footer{font-size:12px;color:#60736b}
+@media(max-width:540px){article,details{padding:15px}.deck{padding:15px 4px}.fields{grid-template-columns:1fr 1fr}.fields button{grid-column:1/-1}#tiles{gap:2px}#keys{gap:5px}.tile{width:5.6vw;min-height:35px}#tiles{flex-wrap:nowrap}#tiles .tile{flex:1 1 0;min-width:0;max-width:28px}header small{font-size:11px}button{font-size:14px}}
+</style>
+<main><header><span>東</span>牌后笔记 <small>四人日麻 · 牌局结束后练习</small></header>
+<article><h1>这手牌，你漏看了哪一张？</h1>
+<p>先找全部能凑成完整牌形的牌，再扣掉桌面明牌。每次答完，错因都会记在本机。</p>
+<div class="fields"><label>门清 13 张，未开杠<input id="hand" maxlength="48" autocomplete="off" spellcheck="false"></label><label>手牌以外已见的牌<input id="seen" maxlength="290" autocomplete="off" spellcheck="false"></label><button id="set">换成这手牌</button></div>
+<small>m 万 · p 筒 · s 索 · z 字（1–7 为东南西北白发中）。红五也可写 0。</small>
+<div id="err" role="status"></div>
+<div class="deck"><div id="tiles"></div><div id="shown"></div></div>
+<h2>① 选出全部补全牌形的牌</h2><small>即使桌上已见完，也要选。没有能补全的牌就留空。</small>
+<div id="keys"></div>
+<div class="spread"><label>② 扣除手里和桌上已见，还剩几张？ <input id="guess" type="number" min="0" max="123" style="width:76px" inputmode="numeric" placeholder="张数"></label>
+<section><button id="reveal" class="primary">核对并记录</button><button id="next">下一题</button></section></div>
+<div id="out" hidden aria-live="polite"></div>
+</article>
+<article><div class="spread"><h2>最近 30 次的复盘记录</h2><button id="export">导出 CSV</button></div>
+<p id="stats"></p><div id="history"></div><div class="buttons"><button id="redo">重做最近错题</button><button id="undo">撤销最后一次</button></div>
+<small id="mode">同一设备、同一浏览器保存最近 30 次。只记录牌形、答题结果和时间。</small></article>
+<details><summary>这里的张数能说明什么？</summary><p>补全形状包括四组加一对、七个不同对子、国士无双。普通形只列一种拆解。不含副露、杠、三麻。未见数包含可能在他家手中或王牌里的牌。这里不判断役、振听、危险度或最优打法，也不推断任何模型的内部理由。</p>
+<p>这是独立的课后工具，没有接入游戏或复盘平台。牌形练习与下载免费。需要补充哪类错题，可用自编牌例提交 <a href="https://github.com/shn7338/AfterHand/issues/new" rel="noreferrer">公开反馈</a>。请勿发送真实账号或私密牌谱。</p></details>
+<footer>AfterHand 1.0 · 独立开发，Codex 辅助 · 仅限牌后学习</footer></main>
+<script>
+const suits='mpsz',honors='东南西北白发中',all=Array.from({length:34},(_,i)=>i)
+const label=i=>i>26?honors[i-27]:(i%9+1)+'万筒索'[Math.floor(i/9)]
+function parse(s){
+ const raw=s.toLowerCase().replace(/\s+/g,''),c=all.map(()=>0)
+ if(!/^(?:[0-9]+[mps]|[1-7]+z)*$/.test(raw))throw Error('请用数字加 m、p、s 或 z 表示牌组。')
+ for(const [,nums,suit] of raw.matchAll(/(\d+)([mpsz])/g))for(const n of nums)c[9*suits.indexOf(suit)+(+n||5)-1]++
+ return c
+}
+function split(c){
+ const i=c.findIndex(n=>n>0)
+ if(i<0)return []
+ if(c[i]>=3){
+  c[i]-=3;const rest=split(c);c[i]+=3
+  if(rest)return [[i,i,i],...rest]
+ }
+ if(i<27&&i%9<=6&&c[i+1]&&c[i+2]){
+  c[i]--;c[i+1]--;c[i+2]--
+  const rest=split(c)
+  c[i]++;c[i+1]++;c[i+2]++
+  if(rest)return [[i,i+1,i+2],...rest]
+ }
+ return null
+}
+const orphans=[0,8,9,17,18,26,27,28,29,30,31,32,33]
+function shape(c){
+ if(orphans.every(i=>c[i])&&orphans.some(i=>c[i]===2))return '国士无双'
+ if(c.filter(n=>n===2).length===7)return '七对子'
+ for(const i of all)if(c[i]>=2){
+  c[i]-=2;const groups=split(c);c[i]+=2
+  if(groups)return groups.map(g=>g.map(label).join('')).join(' / ')+' / '+label(i)+'一对'
+ }
+}
+function solve(h,v){
+ const a=parse(h),b=parse(v)
+ if(a.reduce((s,n)=>s+n,0)!==13)throw Error('手牌必须恰好 13 张。修改后再点“换成这手牌”。')
+ if(all.some(i=>a[i]+b[i]>4))throw Error('手牌与明牌合计有同一种牌超过 4 张。')
+ const waits=[]
+ for(const i of all)if(a[i]<4){
+  a[i]++;const why=shape(a);a[i]--
+  if(why)waits.push({i,why,left:4-a[i]-b[i]})
+ }
+ return {a,b,waits,total:waits.reduce((n,x)=>n+x.left,0)}
+}
+const $=s=>document.querySelector(s)
+const samples=[['234m567p23456s66z','147s'],['1122334455667p','47p'],['19m19p19s1234567z','119m'],['123456789m1112z','222z'],['1112345678999s','1s'],['1122m4466p3377s4z','44z'],['123m456p789s1357z','']]
+let n=0,current,h,v,sel,done,historyRows=[]
+const token='afterhand.exercises.v1'
+try{historyRows=JSON.parse(localStorage.getItem(token)||'[]').filter(x=>typeof x.h==='string'&&typeof x.v==='string'&&/^[0-9mpsz]+$/.test(x.h)&&/^[0-9mpsz]*$/.test(x.v)&&Number.isSafeInteger(x.time)&&['牌形','计数','正确'].includes(x.kind)).slice(-30)}catch{}
+function refresh(){
+ try{localStorage.setItem(token,JSON.stringify(historyRows))}catch{$('#mode').textContent='本页无法保存，请在退出前导出。'}
+ const cnt=k=>historyRows.filter(x=>x.kind===k).length
+ $('#stats').textContent=historyRows.length?'共 '+historyRows.length+' 次 · 牌形错 '+cnt('牌形')+' 次 · 牌形对但计数错 '+cnt('计数')+' 次 · 全对 '+cnt('正确')+' 次。'+(cnt('牌形')||cnt('计数')?cnt('牌形')>=cnt('计数')?'下次先把对子和顺子换一种拆法，再检查单骑。':'下次按每种 4 张，逐项扣掉自手和桌上已见。':'试试换一张桌面明牌，看看总数怎么变。'):'还没有记录。先试第一题，答完再看原因。'
+ $('#history').textContent=historyRows.slice(-4).reverse().map(x=>x.h+' · '+x.kind).join('　/　')
+ $('#undo').disabled=!historyRows.length;$('#redo').disabled=!historyRows.some(x=>x.kind!=='正确')
+}
+function tile(i,button=false){
+ const s=suits[Math.floor(i/9)],txt=i>26?label(i):(i%9+1)+'<i>'+label(i).slice(1)+'</i>'
+ return button?'<button aria-label="'+label(i)+'" data-i="'+i+'" class="'+s+'" aria-pressed="false">'+txt+'</button>':'<span class="tile '+s+'">'+txt+'</span>'
+}
+function load(a,b){
+ try{
+  a=a.toLowerCase().replace(/\s+/g,'');b=b.toLowerCase().replace(/\s+/g,'')
+  current=solve(a,b);h=a;v=b;done=false;sel=new Set()
+  $('#hand').value=h;$('#seen').value=v;$('#err').textContent='';$('#out').hidden=true;$('#guess').value=''
+  $('#tiles').innerHTML=all.map(i=>tile(i).repeat(current.a[i])).join('')
+  $('#shown').innerHTML='手牌外已见　'+(all.map(i=>tile(i).repeat(current.b[i])).join('')||'无')
+  $('#keys').innerHTML=all.map(i=>tile(i,true)).join('')
+  $('#reveal').disabled=false
+ }catch(e){$('#err').textContent=e.message;$('#reveal').disabled=true}
+}
+$('#keys').onclick=e=>{const t=e.target.closest('button');if(!t||done)return;const i=+t.dataset.i;sel.has(i)?sel.delete(i):sel.add(i);t.setAttribute('aria-pressed',String(sel.has(i)))}
+$('#hand').oninput=$('#seen').oninput=()=>{$('#reveal').disabled=true;$('#err').textContent='点“换成这手牌”应用改动。'}
+$('#set').onclick=()=>load($('#hand').value,$('#seen').value)
+$('#next').onclick=()=>load(...samples[++n%samples.length])
+$('#reveal').onclick=()=>{
+ const count=$('#guess').valueAsNumber
+ if(done)return
+ if(!Number.isInteger(count)||count<0||count>123){$('#err').textContent='请填入你估计的剩余张数，没听牌填 0。';return}
+ const {a,b,waits,total}=current,correct=waits.map(w=>w.i)
+ const missing=correct.filter(i=>!sel.has(i)),extra=[...sel].filter(i=>!correct.includes(i))
+ const kind=missing.length||extra.length?'牌形':count!==total?'计数':'正确'
+ const detail=(missing.length?'漏选 '+missing.map(label).join('、')+'。':'')+(extra.length?'多选 '+extra.map(label).join('、')+'。':'')
+ $('#out').innerHTML='<b>'+({正确:'答对了',计数:'牌形找齐了，再核对张数',牌形:'先看漏选和多选'}[kind])+' · 未见 '+total+' 张</b><p>'+detail+'你填了 '+count+' 张。</p>'+(waits.length?waits.map(({i,left,why})=>'<p><b>'+label(i)+'</b>　4 − 自手 '+a[i]+' − 已见 '+b[i]+' = '+left+' 张<br>'+why+'</p>').join(''):'<p>这手牌还不能靠补一张凑成完整牌形。</p>')
+ $('#err').textContent='';$('#out').hidden=false;done=true;$('#reveal').disabled=true
+ historyRows.push({h,v,kind,time:Date.now()});historyRows=historyRows.slice(-30);refresh()
+}
+$('#redo').onclick=()=>{const x=historyRows.findLast(x=>x.kind!=='正确');if(x)load(x.h,x.v)}
+$('#undo').onclick=()=>{historyRows.pop();refresh()}
+$('#export').onclick=()=>{
+ const a=document.createElement('a')
+ const csv='\uFEFF时间UTC,手牌,已见,主要结果\r\n'+historyRows.map(x=>[new Date(x.time).toISOString(),x.h,x.v,x.kind].join(',')).join('\r\n')
+ a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='afterhand.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+load(...samples[0]);refresh()
+</script></html>
